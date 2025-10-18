@@ -325,4 +325,27 @@
         }
 
         function hideError() {
-            errorMessage.cl
+            errorMessage.classList.add('hidden');
+        } 
+
+        function setLoadingState(type, isLoading) {
+            let button, text, spinner;
+            if (type === 'solve') [button, text, spinner] = [solveButton, solveButtonText, solveLoadingSpinner];
+            else if (type === 'cq') [button, text, spinner] = [generateCqButton, cqButtonText, cqLoadingSpinner];
+            else [button, text, spinner] = [generateMcqButton, mcqButtonText, mcqLoadingSpinner];
+
+            if (isLoading) {
+                text.classList.add('hidden');
+                spinner.classList.remove('hidden');
+                button.disabled = true;
+                button.classList.add('cursor-not-allowed', 'opacity-75');
+            } else {
+                text.classList.remove('hidden');
+                spinner.classList.add('hidden');
+                button.disabled = false;
+                button.classList.remove('cursor-not-allowed', 'opacity-75');
+            }
+        }
+    </script>
+</body>
+</html>
