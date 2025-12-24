@@ -51,6 +51,14 @@
             <p class="text-md sm:text-lg text-gray-600 dark:text-gray-400 mt-2">বাংলাদেশ জাতীয় শিক্ষাক্রম (NCTB)</p>
         </header>
 
+        <div class="api-key-container text-center mb-6">
+            <label for="api-key-input" class="block text-sm font-medium mb-2 text-gray-700 dark:text-gray-300">Enter your Google AI API Key:</label>
+            <div class="flex justify-center items-center">
+                <input type="password" id="api-key-input" class="w-full max-w-sm p-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 focus:ring-2 focus:ring-blue-500" placeholder="Enter your API Key">
+                <button id="save-api-key" class="ml-2 bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg">Save</button>
+            </div>
+        </div>
+
         <main class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 sm:p-8">
             
             <div class="border-b border-gray-200 dark:border-gray-700 mb-6">
@@ -123,6 +131,25 @@
     </div>
 
     <script>
+        const apiKeyInput = document.getElementById('api-key-input');
+        const saveApiKeyButton = document.getElementById('save-api-key');
+
+        // Load saved API key from local storage
+        const savedApiKey = localStorage.getItem('apiKey');
+        if (savedApiKey) {
+            apiKeyInput.value = savedApiKey;
+        }
+
+        saveApiKeyButton.addEventListener('click', () => {
+            const apiKey = apiKeyInput.value.trim();
+            if (apiKey) {
+                localStorage.setItem('apiKey', apiKey);
+                alert('API Key saved successfully!');
+            } else {
+                alert('Please enter a valid API Key.');
+            }
+        });
+
         let uploadedImageBase64 = null;
 
         const tabButtons = document.querySelectorAll('.tab-button');
@@ -147,9 +174,6 @@
         const outputContainer = document.getElementById('output-container');
         const outputTitle = document.getElementById('output-title');
         const outputContent = document.getElementById('output-content');
-        
-        const API_KEY = "";
-        const API_URL_TEXT = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
         
         tabButtons.forEach(button => {
             button.addEventListener('click', () => {
@@ -225,12 +249,12 @@
                     systemInstruction: { parts: [{ text: systemPrompt }] },
                 };
 
-                const resultText = await makeApiCall(API_URL_TEXT, payload);
+                const resultText = await callGenerativeApi(payload);
                 displayOutput("সমাধান:", resultText);
 
             } catch (error) {
                 console.error("Error solving:", error);
-                displayError("সমাধান পেতে ব্যর্থ। নেটওয়ার্ক বা API-তে সমস্যা হতে পারে।");
+                displayError(error.message || "সমাধান পেতে ব্যর্থ। নেটওয়ার্ক বা API-তে সমস্যা হতে পারে।");
             } finally {
                 setLoadingState('solve', false);
             }
@@ -261,16 +285,26 @@
                     contents: [{ parts: [{ text: userQuery }] }],
                     systemInstruction: { parts: [{ text: systemPrompt }] },
                 };
-                const resultText = await makeApiCall(API_URL_TEXT, payload);
+
+                const resultText = await callGenerativeApi(payload);
                 displayOutput(`${questionType}:`, resultText);
             } catch (error) {
                 console.error(`Error generating ${type}:`, error);
-                displayError("প্রশ্ন তৈরি করতে ব্যর্থ। নেটওয়ার্ক বা API-তে সমস্যা হতে পারে।");
+                displayError(error.message || "প্রশ্ন তৈরি করতে ব্যর্থ। নেটওয়ার্ক বা API-তে সমস্যা হতে পারে।");
             } finally {
                 setLoadingState(type, false);
             }
         }
         
+        async function callGenerativeApi(payload) {
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                throw new Error("Please enter your Google AI API Key.");
+            }
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+            return await makeApiCall(API_URL, payload);
+        }
+
         async function makeApiCall(url, payload) {
             let response;
             let retries = 3;
